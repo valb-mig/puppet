@@ -1,0 +1,42 @@
+name: Bug
+description: Algo não funciona como deveria
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versão
+      description: A da release instalada (por exemplo, v0.1.0) ou o commit.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Sistema e aparelho
+      description: Distribuição Linux da máquina e o aparelho onde abriu o puppet (celular, navegador).
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: O que esperava
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: O que aconteceu
+    validations:
+      required: true
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Print, vídeo ou log
+      description: "O log do serviço sai com `journalctl --user -u puppet -n 50`."

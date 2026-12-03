@@ -1,0 +1,23 @@
+name: Ideia
+description: Algo que o puppet deveria fazer
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual o problema?
+      description: O que acontece hoje e por que importa, com um caso real.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qual o comportamento esperado?
+      description: Como regras que dá para conferir.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Fora do escopo
+      description: O que este pedido não cobre.
