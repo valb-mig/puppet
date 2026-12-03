@@ -1,3 +1,4 @@
 /target
+/release
 web/node_modules
 web/dist
