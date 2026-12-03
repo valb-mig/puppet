@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <style>
+    html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+    body {
+      box-sizing: border-box;
+      display: grid;
+      grid-template-columns: 560px 1fr;
+      gap: 40px;
+      align-items: center;
+      padding: 64px;
+      background:
+        radial-gradient(70% 90% at 80% 0%, rgba(139, 92, 246, 0.22), transparent 60%),
+        radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px) 0 0 / 28px 28px,
+        #0b0b0c;
+      color: #ededee;
+      font-family: Inter, system-ui, sans-serif;
+    }
+    .icon { width: 112px; height: 112px; border-radius: 28px; box-shadow: 0 12px 40px rgba(139, 92, 246, 0.35); }
+    h1 { margin: 28px 0 16px; font-size: 96px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+    p { margin: 0; color: #a3a3a8; font-size: 40px; line-height: 1.25; }
+    .phones { position: relative; height: 512px; }
+    .phone {
+      position: absolute;
+      top: 0;
+      width: 218px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .back { left: 40px; top: 22px; transform: rotate(-6deg); opacity: 0.9; }
+    .front { left: 310px; top: 6px; transform: rotate(4deg); }
+  </style>
+</head>
+<body>
+  <div>
+    <img class="icon" src="../web/public/icon.svg" alt="">
+    <h1>puppet</h1>
+    <p>Controle remoto das conversas das suas IAs de código, de qualquer aparelho.</p>
+  </div>
+  <div class="phones">
+    <img class="phone back" src="../docs/images/lista.webp" alt="">
+    <img class="phone front" src="../docs/images/conversa.webp" alt="">
+  </div>
+</body>
+</html>
