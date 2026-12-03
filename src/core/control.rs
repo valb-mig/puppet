@@ -1,4 +1,5 @@
 use super::agent::Agent;
+use super::chat::Attachment;
 use super::puppet::{Puppet, State};
 use super::source::Source;
 
@@ -16,9 +17,15 @@ fn reachable(source: &dyn Source, agent: &dyn Agent, id: &str) -> Result<Puppet,
     Ok(puppet)
 }
 
-pub fn prompt(source: &dyn Source, agent: &dyn Agent, id: &str, text: String) -> Result<(), Refusal> {
+pub fn prompt(
+    source: &dyn Source,
+    agent: &dyn Agent,
+    id: &str,
+    text: String,
+    attachments: Vec<Attachment>,
+) -> Result<(), Refusal> {
     let puppet = reachable(source, agent, id)?;
-    agent.prompt(&puppet, text).then_some(()).ok_or(Refusal::Down)
+    agent.prompt(&puppet, text, attachments).then_some(()).ok_or(Refusal::Down)
 }
 
 pub fn delete(source: &dyn Source, agent: &dyn Agent, id: &str) -> Result<(), Refusal> {

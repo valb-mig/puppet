@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 use serde_json::Value;
 
 use super::tail::Feed;
@@ -42,8 +43,39 @@ enum Content {
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Block {
-    Text { text: String },
-    ToolUse { name: String, input: Value },
+    Text {
+        text: String,
+    },
+    Image {},
+    ToolUse {
+        name: String,
+        input: Value,
+    },
+    ToolResult {
+        #[serde(default)]
+        content: Inner,
+    },
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Inner {
+    Blocks(Vec<Piece>),
+    Other(IgnoredAny),
+}
+
+impl Default for Inner {
+    fn default() -> Self {
+        Self::Blocks(Vec::new())
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum Piece {
+    Image {},
     #[serde(other)]
     Other,
 }
@@ -55,20 +87,37 @@ impl Chat {
         Page { start, entries: self.entries[start..].to_vec() }
     }
 
-    fn prompt(&mut self, content: Content) {
-        let text = match content {
-            Content::Text(text) => text,
-            Content::Blocks(blocks) => blocks
-                .into_iter()
-                .filter_map(|block| match block {
-                    Block::Text { text } => Some(text),
-                    _ => None,
-                })
-                .collect::<Vec<_>>()
-                .join("\n"),
+    fn prompt(&mut self, content: Content, at: u64) {
+        let mut texts = Vec::new();
+        let mut images = Vec::new();
+        let mut media = Vec::new();
+        let mut nth = 0;
+        let mut key = || {
+            nth += 1;
+            format!("{at}-{}", nth - 1)
         };
-        if let Some(text) = spoken(&text) {
-            self.entries.push(Entry::Prompt(text));
+        match content {
+            Content::Text(text) => texts.push(text),
+            Content::Blocks(blocks) => {
+                for block in blocks {
+                    match block {
+                        Block::Text { text } => texts.push(text),
+                        Block::Image {} => images.push(key()),
+                        Block::ToolResult { content: Inner::Blocks(pieces) } => {
+                            media.extend(pieces.into_iter().filter(|piece| matches!(piece, Piece::Image {})).map(|_| key()));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        match spoken(&texts.join("\n")) {
+            Some(text) => self.entries.push(Entry::Prompt { text, images }),
+            None if !images.is_empty() => self.entries.push(Entry::Prompt { text: String::new(), images }),
+            None => {}
+        }
+        if !media.is_empty() {
+            self.entries.push(Entry::Media(media));
         }
     }
 
@@ -85,7 +134,7 @@ impl Chat {
 }
 
 impl Feed for Chat {
-    fn feed(&mut self, text: &str) {
+    fn feed(&mut self, text: &str, at: u64) {
         if !text.contains("\"type\":\"user\"") && !text.contains("\"type\":\"assistant\"") {
             return;
         }
@@ -95,7 +144,7 @@ impl Feed for Chat {
         }
         let Some(message) = line.message else { return };
         match line.kind.as_str() {
-            "user" => self.prompt(message.content),
+            "user" => self.prompt(message.content, at),
             "assistant" => self.reply(message.content),
             _ => {}
         }

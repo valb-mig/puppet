@@ -1,8 +1,9 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::UNIX_EPOCH;
 
-use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 
 use super::{App, activity};
@@ -26,15 +27,28 @@ impl View {
     }
 }
 
-pub async fn list(State(app): State<App>) -> Result<Json<Vec<View>>, StatusCode> {
-    tokio::task::spawn_blocking(move || {
-        app.source.all().into_iter().map(|puppet| {
-            let ours = app.agent.owns(&puppet.id);
-            View::new(puppet, ours)
-        })
-        .collect()
+pub async fn list(State(app): State<App>, headers: HeaderMap) -> Response {
+    let built = tokio::task::spawn_blocking(move || {
+        let mut views: Vec<View> = app
+            .source
+            .all()
+            .into_iter()
+            .map(|puppet| {
+                let ours = app.agent.owns(&puppet.id);
+                View::new(puppet, ours)
+            })
+            .collect();
+        views.sort_by(|a, b| a.id.cmp(&b.id));
+        serde_json::to_vec(&views)
     })
-    .await
-    .map(Json)
-    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+    .await;
+    let Ok(Ok(body)) = built else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    let mut hasher = DefaultHasher::new();
+    body.hash(&mut hasher);
+    let tag = format!("\"{:x}\"", hasher.finish());
+    let cache = [(header::ETAG, tag.as_str()), (header::CACHE_CONTROL, "no-cache")];
+    if headers.get(header::IF_NONE_MATCH).is_some_and(|value| value.as_bytes() == tag.as_bytes()) {
+        return (StatusCode::NOT_MODIFIED, cache).into_response();
+    }
+    (cache, [(header::CONTENT_TYPE, "application/json")], body).into_response()
 }

@@ -2,7 +2,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use agent_client_protocol::v1::schema::{
-    PermissionOptionId, RequestPermissionOutcome, RequestPermissionResponse, SelectedPermissionOutcome,
+    ContentBlock, ImageContent, PermissionOptionId, RequestPermissionOutcome, RequestPermissionResponse,
+    SelectedPermissionOutcome, TextContent,
 };
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
@@ -10,6 +11,7 @@ use tokio::sync::oneshot;
 use super::link::{self, Command};
 use super::shared::Shared;
 use crate::core::agent::{Agent as Port, Ask};
+use crate::core::chat::Attachment;
 use crate::core::puppet::Puppet;
 
 pub struct Agent {
@@ -26,6 +28,12 @@ impl Agent {
     }
 }
 
+fn blocks(text: String, attachments: Vec<Attachment>) -> Vec<ContentBlock> {
+    let images = attachments.into_iter().map(|image| ContentBlock::Image(ImageContent::new(image.data, image.mime)));
+    let text = (!text.trim().is_empty()).then(|| ContentBlock::Text(TextContent::new(text)));
+    images.chain(text).collect()
+}
+
 impl Port for Agent {
     fn owns(&self, id: &str) -> bool {
         self.shared.owns(id)
@@ -36,12 +44,13 @@ impl Port for Agent {
             return None;
         }
         let (reply, rx) = oneshot::channel();
-        self.tx.send(Command::Create { cwd: cwd.to_owned(), text, reply }).ok()?;
+        self.tx.send(Command::Create { cwd: cwd.to_owned(), blocks: blocks(text, Vec::new()), reply }).ok()?;
         rx.blocking_recv().ok().flatten()
     }
 
-    fn prompt(&self, puppet: &Puppet, text: String) -> bool {
-        let command = Command::Prompt { id: puppet.id.clone(), cwd: puppet.cwd.clone(), text };
+    fn prompt(&self, puppet: &Puppet, text: String, attachments: Vec<Attachment>) -> bool {
+        let command =
+            Command::Prompt { id: puppet.id.clone(), cwd: puppet.cwd.clone(), blocks: blocks(text, attachments) };
         self.tx.send(command).is_ok()
     }
 

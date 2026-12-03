@@ -3,7 +3,7 @@ use std::io::{BufRead, BufReader, Seek, SeekFrom};
 use std::path::Path;
 
 pub trait Feed: Default {
-    fn feed(&mut self, line: &str);
+    fn feed(&mut self, line: &str, at: u64);
 }
 
 #[derive(Default)]
@@ -30,10 +30,19 @@ impl<T: Feed> Tail<T> {
             if read == 0 || bytes.last() != Some(&b'\n') {
                 return;
             }
+            let at = self.offset;
             self.offset += read as u64;
             if let Ok(line) = std::str::from_utf8(&bytes) {
-                self.state.feed(line);
+                self.state.feed(line, at);
             }
         }
     }
+}
+
+pub fn line(path: &Path, at: u64) -> Option<String> {
+    let mut file = File::open(path).ok()?;
+    file.seek(SeekFrom::Start(at)).ok()?;
+    let mut text = String::new();
+    BufReader::new(file).read_line(&mut text).ok()?;
+    Some(text)
 }

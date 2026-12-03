@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -5,11 +7,23 @@ use serde::{Deserialize, Serialize};
 
 use super::App;
 use crate::core::agent::Ask;
+use crate::core::chat::Attachment;
 use crate::core::control::{self, Refusal};
+
+const MEMORY: Duration = Duration::from_secs(600);
+
+#[derive(Deserialize)]
+pub struct Upload {
+    mime: String,
+    data: String,
+}
 
 #[derive(Deserialize)]
 pub struct Message {
     text: String,
+    key: Option<String>,
+    #[serde(default)]
+    images: Vec<Upload>,
 }
 
 #[derive(Deserialize)]
@@ -70,8 +84,29 @@ fn status(result: Result<Result<(), Refusal>, tokio::task::JoinError>, done: Sta
     }
 }
 
+fn seen(app: &App, key: &str) -> bool {
+    let mut seen = app.seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    seen.retain(|_, at| at.elapsed() < MEMORY);
+    seen.contains_key(key)
+}
+
+fn remember(app: &App, key: String) {
+    app.seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(key, Instant::now());
+}
+
 pub async fn prompt(State(app): State<App>, Path(id): Path<String>, Json(message): Json<Message>) -> StatusCode {
-    let sent = tokio::task::spawn_blocking(move || control::prompt(&*app.source, &*app.agent, &id, message.text)).await;
+    if message.key.as_deref().is_some_and(|key| seen(&app, key)) {
+        return StatusCode::ACCEPTED;
+    }
+    let attachments = message.images.into_iter().map(|image| Attachment { mime: image.mime, data: image.data }).collect();
+    let shared = app.clone();
+    let sent =
+        tokio::task::spawn_blocking(move || control::prompt(&*app.source, &*app.agent, &id, message.text, attachments))
+            .await;
+    let ok = matches!(sent, Ok(Ok(())));
+    if let (true, Some(key)) = (ok, message.key) {
+        remember(&shared, key);
+    }
     status(sent, StatusCode::ACCEPTED)
 }
 

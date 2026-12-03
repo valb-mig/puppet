@@ -28,7 +28,7 @@ impl Scan {
 }
 
 impl Feed for Scan {
-    fn feed(&mut self, text: &str) {
+    fn feed(&mut self, text: &str, _: u64) {
         let wanted = (self.cwd.is_none() && text.contains("\"cwd\""))
             || text.contains("\"aiTitle\"")
             || text.contains("\"lastPrompt\"");

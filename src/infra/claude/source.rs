@@ -5,10 +5,10 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
 use super::chat::Chat;
-use super::live;
 use super::scan::Scan;
-use super::tail::Tail;
-use crate::core::chat::Page;
+use super::tail::{self, Tail};
+use super::{live, picture};
+use crate::core::chat::{Page, Picture};
 use crate::core::puppet::{Puppet, State};
 use crate::core::source::Source as Port;
 
@@ -88,5 +88,11 @@ impl Port for Source {
         lock(&self.scans).remove(&path);
         lock(&self.chats).remove(&path);
         true
+    }
+
+    fn picture(&self, id: &str, key: &str) -> Option<Picture> {
+        let (at, nth) = key.split_once('-')?;
+        let line = tail::line(&self.file(id)?, at.parse().ok()?)?;
+        picture::extract(&line, nth.parse().ok()?)
     }
 }
