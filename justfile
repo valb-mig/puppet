@@ -18,3 +18,6 @@ install:
 check:
     pnpm -C web check
     cargo check
+
+sweep:
+    cargo sweep --time 14
