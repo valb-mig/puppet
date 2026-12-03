@@ -45,6 +45,7 @@
 **Decisão.**
 
 - Ler: pelo histórico em disco de cada agente (`~/.claude/projects` no Claude), acompanhando o arquivo enquanto ele cresce.
+- Saber se está aberta: pelo registro de sessões vivas do Claude (`~/.claude/sessions`, com o pid e se está ocupada). Aberta por outro processo, a conversa fica só leitura no puppet.
 - Escrever numa conversa parada ou aberta pelo puppet: pelo ACP, retomando a sessão.
 - Escrever numa conversa rodando no terminal: pelos Channels do Claude Code. O serviço é um servidor MCP de canal de mão dupla, e o Claude é aberto com `--channels` (um apelido no shell cuida disso).
 
