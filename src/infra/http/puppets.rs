@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
 use axum::Json;
@@ -6,8 +5,8 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Serialize;
 
-use crate::core::puppet::Puppet;
-use crate::core::source::Source;
+use super::App;
+use crate::core::puppet::{Puppet, State as Activity};
 
 #[derive(Serialize)]
 pub struct View {
@@ -15,18 +14,31 @@ pub struct View {
     title: String,
     cwd: String,
     updated: u64,
+    state: &'static str,
+    ours: bool,
 }
 
-impl From<Puppet> for View {
-    fn from(puppet: Puppet) -> Self {
+impl View {
+    fn new(puppet: Puppet, ours: bool) -> Self {
         let updated = puppet.updated.duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64);
-        Self { id: puppet.id, title: puppet.title, cwd: puppet.cwd, updated }
+        let state = match puppet.state {
+            Activity::Stopped => "stopped",
+            Activity::Idle => "idle",
+            Activity::Busy => "busy",
+        };
+        Self { id: puppet.id, title: puppet.title, cwd: puppet.cwd, updated, state, ours }
     }
 }
 
-pub async fn list(State(source): State<Arc<dyn Source>>) -> Result<Json<Vec<View>>, StatusCode> {
-    tokio::task::spawn_blocking(move || source.all())
-        .await
-        .map(|all| Json(all.into_iter().map(View::from).collect()))
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+pub async fn list(State(app): State<App>) -> Result<Json<Vec<View>>, StatusCode> {
+    tokio::task::spawn_blocking(move || {
+        app.source.all().into_iter().map(|puppet| {
+            let ours = app.agent.owns(&puppet.id);
+            View::new(puppet, ours)
+        })
+        .collect()
+    })
+    .await
+    .map(Json)
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }

@@ -1,0 +1,70 @@
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
+
+use super::App;
+use crate::core::agent::Ask;
+use crate::core::control::{self, Refusal};
+
+#[derive(Deserialize)]
+pub struct Message {
+    text: String,
+}
+
+#[derive(Deserialize)]
+pub struct Answer {
+    choice: String,
+}
+
+#[derive(Serialize)]
+pub struct Choice {
+    id: String,
+    name: String,
+    allow: bool,
+}
+
+#[derive(Serialize)]
+pub struct View {
+    key: String,
+    title: String,
+    choices: Vec<Choice>,
+}
+
+impl From<Ask> for View {
+    fn from(ask: Ask) -> Self {
+        let choices = ask
+            .choices
+            .into_iter()
+            .map(|choice| Choice { id: choice.id, name: choice.name, allow: choice.allow })
+            .collect();
+        Self { key: ask.key, title: ask.title, choices }
+    }
+}
+
+pub async fn prompt(State(app): State<App>, Path(id): Path<String>, Json(message): Json<Message>) -> StatusCode {
+    let sent = tokio::task::spawn_blocking(move || control::prompt(&*app.source, &*app.agent, &id, message.text)).await;
+    match sent {
+        Ok(Ok(())) => StatusCode::ACCEPTED,
+        Ok(Err(Refusal::Unknown)) => StatusCode::NOT_FOUND,
+        Ok(Err(Refusal::Elsewhere)) => StatusCode::CONFLICT,
+        Ok(Err(Refusal::Down)) | Err(_) => StatusCode::SERVICE_UNAVAILABLE,
+    }
+}
+
+pub async fn stop(State(app): State<App>, Path(id): Path<String>) -> StatusCode {
+    app.agent.stop(&id);
+    StatusCode::NO_CONTENT
+}
+
+pub async fn asks(State(app): State<App>, Path(id): Path<String>) -> Json<Vec<View>> {
+    Json(app.agent.asks(&id).into_iter().map(View::from).collect())
+}
+
+pub async fn answer(
+    State(app): State<App>,
+    Path((id, key)): Path<(String, String)>,
+    Json(answer): Json<Answer>,
+) -> StatusCode {
+    if app.agent.answer(&id, &key, &answer.choice) { StatusCode::NO_CONTENT } else { StatusCode::NOT_FOUND }
+}

@@ -1,12 +1,10 @@
-use std::sync::Arc;
-
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 
+use super::App;
 use crate::core::chat::{Entry, Page};
-use crate::core::source::Source;
 
 #[derive(Deserialize)]
 pub struct Params {
@@ -44,11 +42,11 @@ impl From<Page> for Body {
 }
 
 pub async fn page(
-    State(source): State<Arc<dyn Source>>,
+    State(app): State<App>,
     Path(id): Path<String>,
     Query(params): Query<Params>,
 ) -> Result<Json<Body>, StatusCode> {
-    tokio::task::spawn_blocking(move || source.page(&id, params.from))
+    tokio::task::spawn_blocking(move || app.source.page(&id, params.from))
         .await
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .map(|page| Json(Body::from(page)))

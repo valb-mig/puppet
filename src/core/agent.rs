@@ -1,0 +1,23 @@
+use super::puppet::Puppet;
+
+#[derive(Clone)]
+pub struct Choice {
+    pub id: String,
+    pub name: String,
+    pub allow: bool,
+}
+
+#[derive(Clone)]
+pub struct Ask {
+    pub key: String,
+    pub title: String,
+    pub choices: Vec<Choice>,
+}
+
+pub trait Agent: Send + Sync {
+    fn owns(&self, id: &str) -> bool;
+    fn prompt(&self, puppet: &Puppet, text: String) -> bool;
+    fn stop(&self, id: &str);
+    fn asks(&self, id: &str) -> Vec<Ask>;
+    fn answer(&self, id: &str, key: &str, choice: &str) -> bool;
+}

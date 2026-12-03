@@ -5,14 +5,15 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
 use super::chat::Chat;
+use super::live;
 use super::scan::Scan;
 use super::tail::Tail;
 use crate::core::chat::Page;
-use crate::core::puppet::Puppet;
+use crate::core::puppet::{Puppet, State};
 use crate::core::source::Source as Port;
 
 pub struct Source {
-    root: PathBuf,
+    config: PathBuf,
     scans: Mutex<HashMap<PathBuf, Tail<Scan>>>,
     chats: Mutex<HashMap<PathBuf, Tail<Chat>>>,
 }
@@ -21,11 +22,11 @@ impl Source {
     pub fn local() -> Self {
         let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
         let config = env::var_os("CLAUDE_CONFIG_DIR").map_or_else(|| home.join(".claude"), PathBuf::from);
-        Self { root: config.join("projects"), scans: Mutex::default(), chats: Mutex::default() }
+        Self { config, scans: Mutex::default(), chats: Mutex::default() }
     }
 
     fn files(&self) -> Vec<PathBuf> {
-        let Ok(dirs) = fs::read_dir(&self.root) else { return Vec::new() };
+        let Ok(dirs) = fs::read_dir(self.config.join("projects")) else { return Vec::new() };
         dirs.flatten()
             .filter_map(|dir| fs::read_dir(dir.path()).ok())
             .flat_map(|files| files.flatten().map(|file| file.path()))
@@ -41,6 +42,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Port for Source {
     fn all(&self) -> Vec<Puppet> {
         let files = self.files();
+        let states = live::states(&self.config.join("sessions"));
         let mut scans = lock(&self.scans);
         scans.retain(|path, _| files.contains(path));
         files
@@ -49,11 +51,13 @@ impl Port for Source {
                 let meta = fs::metadata(&path).ok()?;
                 let tail = scans.entry(path.clone()).or_default();
                 tail.advance(&path);
+                let id = path.file_stem()?.to_string_lossy().into_owned();
                 Some(Puppet {
-                    id: path.file_stem()?.to_string_lossy().into_owned(),
+                    state: states.get(&id).copied().unwrap_or(State::Stopped),
                     title: tail.state.title(),
                     cwd: tail.state.cwd()?,
                     updated: meta.modified().ok()?,
+                    id,
                 })
             })
             .collect()
