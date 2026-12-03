@@ -9,6 +9,7 @@
 - Lista as conversas do Claude Code da máquina. Cada uma vira um puppet, com apelido e cara próprios.
 - Abre a conversa e acompanha ao vivo: suas mensagens, as respostas em Markdown e as ferramentas usadas.
 - Escreve nas conversas paradas, cria conversas novas numa pasta da máquina, responde aos pedidos de permissão e para o turno.
+- Apaga uma conversa arrastando a linha para o lado, com confirmação.
 - Conversa aberta em outro lugar (terminal, outro app) fica só leitura.
 
 ## Instalar
