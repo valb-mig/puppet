@@ -4,15 +4,17 @@ use std::sync::Arc;
 use agent_client_protocol::schema::ProtocolVersion;
 use agent_client_protocol::v1::ConnectionTo;
 use agent_client_protocol::v1::schema::{
-    CancelNotification, ContentBlock, InitializeRequest, PromptRequest, RequestPermissionRequest,
+    CancelNotification, ContentBlock, InitializeRequest, NewSessionRequest, PromptRequest, RequestPermissionRequest,
     ResumeSessionRequest, SessionNotification, TextContent,
 };
 use agent_client_protocol::{AcpAgent, Agent, Client};
 use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::oneshot::Sender;
 
 use super::shared::Shared;
 
 pub enum Command {
+    Create { cwd: String, text: String, reply: Sender<Option<String>> },
     Prompt { id: String, cwd: String, text: String },
     Stop { id: String },
 }
@@ -61,6 +63,9 @@ async fn connect(
 
 fn handle(cx: &ConnectionTo<Agent>, command: Command, shared: &Arc<Shared>) {
     match command {
+        Command::Create { cwd, text, reply } => {
+            tokio::spawn(create(cx.clone(), cwd, text, reply, shared.clone()));
+        }
         Command::Prompt { id, cwd, text } => {
             tokio::spawn(prompt(cx.clone(), id, cwd, text, shared.clone()));
         }
@@ -69,6 +74,21 @@ fn handle(cx: &ConnectionTo<Agent>, command: Command, shared: &Arc<Shared>) {
             if let Err(error) = cx.send_notification(CancelNotification::new(id)) {
                 eprintln!("puppet: não deu para parar: {error}");
             }
+        }
+    }
+}
+
+async fn create(cx: ConnectionTo<Agent>, cwd: String, text: String, reply: Sender<Option<String>>, shared: Arc<Shared>) {
+    match cx.send_request(NewSessionRequest::new(cwd)).block_task().await {
+        Ok(session) => {
+            let id = session.session_id.to_string();
+            shared.own(&id);
+            let _ = reply.send(Some(id.clone()));
+            turn(&cx, id, text, &shared).await;
+        }
+        Err(error) => {
+            eprintln!("puppet: não deu para criar a conversa: {error}");
+            let _ = reply.send(None);
         }
     }
 }
@@ -82,6 +102,10 @@ async fn prompt(cx: ConnectionTo<Agent>, id: String, cwd: String, text: String, 
             return;
         }
     }
+    turn(&cx, id, text, &shared).await;
+}
+
+async fn turn(cx: &ConnectionTo<Agent>, id: String, text: String, shared: &Shared) {
     let request = PromptRequest::new(id.clone(), vec![ContentBlock::Text(TextContent::new(text))]);
     if let Err(error) = cx.send_request(request).block_task().await {
         eprintln!("puppet: a mensagem para {id} falhou: {error}");

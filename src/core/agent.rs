@@ -16,6 +16,7 @@ pub struct Ask {
 
 pub trait Agent: Send + Sync {
     fn owns(&self, id: &str) -> bool;
+    fn create(&self, cwd: &str, text: String) -> Option<String>;
     fn prompt(&self, puppet: &Puppet, text: String) -> bool;
     fn stop(&self, id: &str);
     fn asks(&self, id: &str) -> Vec<Ask>;

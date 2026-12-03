@@ -1,9 +1,11 @@
+use std::path::Path;
 use std::sync::Arc;
 
 use agent_client_protocol::v1::schema::{
     PermissionOptionId, RequestPermissionOutcome, RequestPermissionResponse, SelectedPermissionOutcome,
 };
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use tokio::sync::oneshot;
 
 use super::link::{self, Command};
 use super::shared::Shared;
@@ -27,6 +29,15 @@ impl Agent {
 impl Port for Agent {
     fn owns(&self, id: &str) -> bool {
         self.shared.owns(id)
+    }
+
+    fn create(&self, cwd: &str, text: String) -> Option<String> {
+        if !Path::new(cwd).is_dir() {
+            return None;
+        }
+        let (reply, rx) = oneshot::channel();
+        self.tx.send(Command::Create { cwd: cwd.to_owned(), text, reply }).ok()?;
+        rx.blocking_recv().ok().flatten()
     }
 
     fn prompt(&self, puppet: &Puppet, text: String) -> bool {

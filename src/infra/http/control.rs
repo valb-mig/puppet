@@ -13,6 +13,17 @@ pub struct Message {
 }
 
 #[derive(Deserialize)]
+pub struct Start {
+    cwd: String,
+    text: String,
+}
+
+#[derive(Serialize)]
+pub struct Created {
+    id: String,
+}
+
+#[derive(Deserialize)]
 pub struct Answer {
     choice: String,
 }
@@ -40,6 +51,14 @@ impl From<Ask> for View {
             .collect();
         Self { key: ask.key, title: ask.title, choices }
     }
+}
+
+pub async fn create(State(app): State<App>, Json(start): Json<Start>) -> Result<Json<Created>, StatusCode> {
+    tokio::task::spawn_blocking(move || app.agent.create(&start.cwd, start.text))
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .map(|id| Json(Created { id }))
+        .ok_or(StatusCode::UNPROCESSABLE_ENTITY)
 }
 
 pub async fn prompt(State(app): State<App>, Path(id): Path<String>, Json(message): Json<Message>) -> StatusCode {
