@@ -3,6 +3,8 @@ export type Puppet = {
   title: string
   cwd: string
   updated: number
+  state: 'stopped' | 'idle' | 'busy'
+  ours: boolean
 }
 
 export type Entry =
@@ -14,13 +16,42 @@ export type Page = {
   entries: Entry[]
 }
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(path)
-  if (!response.ok) throw new Error(response.statusText)
-  return response.json()
+export type Ask = {
+  key: string
+  title: string
+  choices: { id: string; name: string; allow: boolean }[]
 }
 
-export const puppets = () => get<Puppet[]>('/api/puppets')
+export class Failure extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`)
+  }
+}
 
-export const page = (id: string, from?: number) =>
-  get<Page>(`/api/puppets/${encodeURIComponent(id)}${from === undefined ? '' : `?from=${from}`}`)
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, init)
+  if (!response.ok) throw new Failure(response.status)
+  return response.headers.get('content-type')?.includes('json') ? response.json() : (undefined as T)
+}
+
+const post = (path: string, body?: unknown) =>
+  call<void>(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+const base = (id: string) => `/api/puppets/${encodeURIComponent(id)}`
+
+export const puppets = () => call<Puppet[]>('/api/puppets')
+
+export const page = (id: string, from?: number) => call<Page>(`${base(id)}${from === undefined ? '' : `?from=${from}`}`)
+
+export const prompt = (id: string, text: string) => post(`${base(id)}/prompt`, { text })
+
+export const stop = (id: string) => post(`${base(id)}/stop`)
+
+export const asks = (id: string) => call<Ask[]>(`${base(id)}/asks`)
+
+export const answer = (id: string, key: string, choice: string) =>
+  post(`${base(id)}/asks/${encodeURIComponent(key)}`, { choice })

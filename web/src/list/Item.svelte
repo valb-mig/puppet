@@ -15,6 +15,7 @@
     <div class="text">
       <div class="top">
         <strong>{nameOf(puppet.id)}</strong>
+        {#if puppet.state !== 'stopped'}<i class={puppet.state} title={puppet.state === 'busy' ? 'Trabalhando' : 'Aberta'}></i>{/if}
         <span class="project">{project}</span>
         <time>{ago(puppet.updated, now)}</time>
       </div>
@@ -50,6 +51,26 @@
     display: flex;
     gap: 8px;
     align-items: baseline;
+  }
+
+  i {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    align-self: center;
+    border-radius: 50%;
+    background: #2fc677;
+  }
+
+  .busy {
+    background: #f5a524;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.3;
+    }
   }
 
   .project {
