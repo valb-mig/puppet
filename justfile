@@ -2,7 +2,7 @@
 dev: _serve _web
 
 _serve:
-    cargo run
+    cargo run -- serve
 
 _web:
     pnpm -C web dev

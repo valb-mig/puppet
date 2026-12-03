@@ -41,7 +41,7 @@ systemctl --user enable --now puppet.service
 
 if command -v tailscale >/dev/null; then
   tailscale serve --bg --https="$port" "http://127.0.0.1:$port" >/dev/null
-  tailscale serve status | grep -o "https://[^ ]*:$port" | head -1 | sed 's/^/puppet: /'
-else
-  echo "puppet: http://127.0.0.1:$port"
 fi
+
+sleep 1
+PUPPET_PORT=$port "$bin"
