@@ -1,22 +1,30 @@
 <script lang="ts">
   import { create, Failure, type Puppet } from '../api'
   import { back, go } from '../route.svelte'
+  import { load, save } from '../store'
   import Icon from '../ui/Icon.svelte'
+
+  const DRAFT = 'draft:new'
 
   let { list }: { list?: Puppet[] } = $props()
 
   const folders = $derived([...new Set((list ?? []).map((puppet) => puppet.cwd))])
+  const kept = load(DRAFT, { cwd: '', text: '' })
 
-  let cwd = $state('')
-  let text = $state('')
+  let cwd = $state(kept.cwd)
+  let text = $state(kept.text)
   let sending = $state(false)
   let error = $state('')
-  let filled = false
+  let filled = kept.cwd !== ''
 
   $effect(() => {
     if (filled || !folders[0]) return
     cwd = folders[0]
     filled = true
+  })
+
+  $effect(() => {
+    save(DRAFT, text.trim() ? { cwd, text } : undefined)
   })
 
   async function start(event: SubmitEvent) {
@@ -26,6 +34,8 @@
     error = ''
     try {
       const { id } = await create(cwd.trim(), text.trim())
+      text = ''
+      save(DRAFT, undefined)
       go(id, true)
     } catch (failure) {
       error = failure instanceof Failure && failure.status === 422 ? 'Pasta não encontrada nesta máquina.' : 'Não deu para criar.'

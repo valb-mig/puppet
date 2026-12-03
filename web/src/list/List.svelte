@@ -4,6 +4,7 @@
   import { follow } from '../route.svelte'
   import Confirm from '../ui/Confirm.svelte'
   import Icon from '../ui/Icon.svelte'
+  import Offline from '../ui/Offline.svelte'
   import Item from './Item.svelte'
 
   let {
@@ -61,6 +62,7 @@
   <div class="top">
     <h1>puppet</h1>
     {#if list}<span class="count">{list.length}</span>{/if}
+    <Offline />
     <a class="new glass" href="#/new" onclick={follow} aria-label="Novo puppet"><Icon name="plus" /></a>
   </div>
   <label class="search">

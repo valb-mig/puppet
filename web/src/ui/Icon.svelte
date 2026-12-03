@@ -7,6 +7,8 @@
     search: 'M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4',
     down: 'M12 5v14M5.5 12.5L12 19l6.5-6.5',
     close: 'M6 6l12 12M18 6L6 18',
+    image: 'M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17M15 9.5h.01',
+    retry: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4',
   }
 
   export type Name = keyof typeof paths

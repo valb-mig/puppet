@@ -1,18 +1,25 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
-  import { Failure, page, stop, type Ask, type Entry, type Puppet } from '../api'
+  import { Failure, page, picture, stop, type Ask, type Entry, type Puppet } from '../api'
+  import { net } from '../net.svelte'
+  import { drop, outbox, retry, settle, type Letter } from '../outbox.svelte'
   import { poll } from '../poll'
   import { back } from '../route.svelte'
   import Face from '../puppet/Face.svelte'
   import { nameOf } from '../puppet/name'
   import Icon from '../ui/Icon.svelte'
+  import Offline from '../ui/Offline.svelte'
   import Asks from './Asks.svelte'
+  import Bubble from './Bubble.svelte'
   import Composer from './Composer.svelte'
   import { group } from './group'
   import Line from './Line.svelte'
+  import Thumbs from './Thumbs.svelte'
   import Tools from './Tools.svelte'
 
   const WAKE_MS = 20_000
+  const AGAIN_MS = 150
+  const RETRY_MS = 4000
 
   let { id, puppet }: { id: string; puppet?: Puppet } = $props()
 
@@ -21,6 +28,7 @@
   let activity = $state<Puppet['state']>('stopped')
   let ours = $state(false)
   let next = $state<number>()
+  let version = ''
   let base = $state(Infinity)
   let failed = $state(false)
   let starting = $state(false)
@@ -30,8 +38,24 @@
   let wakeTimer: ReturnType<typeof setTimeout>
 
   const items = $derived(group(entries))
+  const letters = $derived(outbox.letters.filter((letter) => letter.id === id))
   const locked = $derived(activity !== 'stopped' && !ours)
-  const thinking = $derived(activity === 'busy' || waking)
+  const thinking = $derived(net.online && (activity === 'busy' || waking))
+
+  const shots = (keys: string[]) => keys.map((key) => ({ thumb: picture(id, key, 360), full: picture(id, key, 1280) }))
+
+  const local = (letter: Letter) =>
+    letter.images.map((image) => {
+      const url = `data:${image.mime};base64,${image.data}`
+      return { thumb: url, full: url }
+    })
+
+  function status(letter: Letter) {
+    if (letter.state === 'sending') return 'Enviando…'
+    if (letter.state === 'sent') return 'Enviada'
+    if (letter.state === 'failed') return letter.error ?? 'Não deu para enviar.'
+    return net.online ? 'Na fila' : 'Sem rede · vai quando voltar'
+  }
   const project = $derived(puppet?.cwd.split('/').filter(Boolean).pop())
   const subtitle = $derived([project, puppet?.title].filter(Boolean).join(' · '))
 
@@ -42,9 +66,9 @@
     scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? 'smooth' : 'instant' })
   }
 
-  async function load() {
+  async function load(): Promise<number> {
     try {
-      const got = await page(id, next)
+      const got = await page(id, next, version)
       const follow = bottom()
       const first = next === undefined
       if (first) {
@@ -54,17 +78,21 @@
         entries.push(...got.entries)
       }
       next = got.start + got.entries.length
+      version = got.version
       activity = got.state
       ours = got.ours
       asks = got.asks
+      settle(id, got.entries.flatMap((entry) => (entry.kind === 'prompt' ? [entry.text.trim()] : [])))
       if (activity === 'busy' || got.entries.some((entry) => entry.kind !== 'prompt')) waking = false
       failed = false
       starting = false
       if (first) await end(false)
       else if (follow && (got.entries.length || got.asks.length)) await end(true)
+      return AGAIN_MS
     } catch (failure) {
       starting = failure instanceof Failure && failure.status === 404 && next === undefined
       failed = !starting
+      return RETRY_MS
     }
   }
 
@@ -80,7 +108,7 @@
   }
 
   onMount(() => {
-    const stopPoll = poll(load, 2000)
+    const stopPoll = poll(load, AGAIN_MS)
     visualViewport?.addEventListener('resize', keep)
     return () => {
       stopPoll()
@@ -99,13 +127,14 @@
     <strong>{nameOf(id)}</strong>
     <span>{subtitle}</span>
   </div>
+  <Offline />
   {#if activity === 'busy' && ours}
     <button class="stop glass" onclick={() => stop(id)}><Icon name="stop" size={11} /> Parar</button>
   {/if}
 </header>
 
 <main>
-  {#if failed}
+  {#if failed && net.online}
     <p class="note">Não deu para ler a conversa.</p>
   {:else if starting}
     <p class="note shimmer">Começando a conversa…</p>
@@ -119,9 +148,23 @@
         fresh={item.at >= base}
         live={thinking && item === items[items.length - 1]}
       />
+    {:else if 'media' in item}
+      <div class="media" class:enter={item.at >= base}><Thumbs sources={shots(item.media)} /></div>
     {:else}
       <Line entry={item.entry} seed={id} lead={item.lead} fresh={item.at >= base} />
     {/if}
+  {/each}
+
+  {#each letters as letter (letter.key)}
+    <Bubble text={letter.text} sources={local(letter)} faded={letter.state !== 'sent'} fresh>
+      <span class="status" class:bad={letter.state === 'failed'}>
+        {#if letter.state === 'sending'}<span class="shimmer">{status(letter)}</span>{:else}{status(letter)}{/if}
+        {#if letter.state === 'failed'}
+          <button onclick={() => retry(letter.key)}><Icon name="retry" size={13} /> Tentar de novo</button>
+          <button onclick={() => drop(letter.key)}>Descartar</button>
+        {/if}
+      </span>
+    </Bubble>
   {/each}
 
   {#if thinking}
@@ -205,6 +248,36 @@
   .note {
     margin: 0;
     color: var(--fg-3);
+  }
+
+  .media {
+    padding-left: 30px;
+  }
+
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+    color: var(--fg-3);
+    font-size: 0.75rem;
+  }
+
+  .status.bad {
+    color: #ff8a8a;
+  }
+
+  .status button {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 3px 9px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: 0.75rem;
   }
 
   .thinking {

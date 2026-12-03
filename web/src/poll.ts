@@ -1,4 +1,4 @@
-export function poll(task: () => Promise<void>, ms: number): () => void {
+export function poll(task: () => Promise<number | void>, ms: number): () => void {
   let stopped = false
   let running = false
   let timer: ReturnType<typeof setTimeout>
@@ -7,9 +7,9 @@ export function poll(task: () => Promise<void>, ms: number): () => void {
     clearTimeout(timer)
     if (stopped || running || document.hidden) return
     running = true
-    await task()
+    const next = await task()
     running = false
-    if (!stopped) timer = setTimeout(tick, ms)
+    if (!stopped) timer = setTimeout(tick, next ?? ms)
   }
 
   const wake = () => {

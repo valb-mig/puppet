@@ -5,6 +5,7 @@
   import New from './new/New.svelte'
   import { poll } from './poll'
   import { route } from './route.svelte'
+  import Viewer from './ui/Viewer.svelte'
 
   let list = $state<Puppet[]>()
   let failed = $state(false)
@@ -31,6 +32,8 @@
     if (needed) return poll(load, 5000)
   })
 </script>
+
+<Viewer />
 
 {#if route.path === 'new'}
   <New {list} />

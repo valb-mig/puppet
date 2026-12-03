@@ -1,13 +1,21 @@
 <script lang="ts">
+  import { picture } from '../api'
   import Face from '../puppet/Face.svelte'
+  import Bubble from './Bubble.svelte'
   import type { Said } from './group'
   import { render } from './markdown'
 
   let { entry, seed, lead, fresh }: { entry: Said; seed: string; lead: boolean; fresh: boolean } = $props()
+
+  const sources = $derived(
+    entry.kind === 'prompt'
+      ? entry.images.map((key) => ({ thumb: picture(seed, key, 360), full: picture(seed, key, 1280) }))
+      : [],
+  )
 </script>
 
 {#if entry.kind === 'prompt'}
-  <p class="prompt glass" class:enter={fresh}>{entry.text}</p>
+  <Bubble text={entry.text} {sources} {fresh} />
 {:else}
   <div class="reply" class:enter={fresh}>
     <span class="gutter">{#if lead}<Face {seed} size={20} />{/if}</span>
@@ -16,16 +24,6 @@
 {/if}
 
 <style>
-  .prompt {
-    align-self: flex-end;
-    max-width: 82%;
-    margin: 14px 0 6px;
-    padding: 10px 14px;
-    border-radius: 18px 18px 6px 18px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
   .reply {
     display: grid;
     grid-template-columns: 30px 1fr;
