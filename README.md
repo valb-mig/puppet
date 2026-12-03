@@ -10,6 +10,8 @@
 - Abre a conversa e acompanha ao vivo: suas mensagens, as respostas em Markdown e as ferramentas usadas.
 - Escreve nas conversas paradas, cria conversas novas numa pasta da máquina, responde aos pedidos de permissão e para o turno.
 - Apaga uma conversa arrastando a linha para o lado, com confirmação.
+- Guarda o rascunho de cada conversa e segura as mensagens numa fila quando a rede cai, mandando quando ela volta.
+- Manda imagens (comprimidas no aparelho) e mostra as da conversa em miniaturas reduzidas pelo serviço, para gastar pouco no 4G.
 - Conversa aberta em outro lugar (terminal, outro app) fica só leitura.
 
 ## Instalar
