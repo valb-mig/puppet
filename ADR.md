@@ -38,6 +38,8 @@
 
 **Consequências.** Uma IA nova é só um adaptador a mais. Cada agente declara o que suporta, e a página esconde o que ele não faz. O adaptador do Claude pede Node na máquina.
 
+Apagar uma conversa não passa pelo ACP: o `session/delete` do adaptador procura a sessão pela pasta em que o próprio adaptador foi aberto, responde ok sem apagar e às vezes apaga mais tarde. O serviço apaga os arquivos do histórico, sem subir o adaptador.
+
 ## ADR-005: Todas as conversas, não só as do puppet
 
 **Contexto.** O puppet precisa alcançar toda conversa da máquina, inclusive a aberta num terminal. Um processo não pode escrever numa sessão que outro está rodando.
@@ -50,6 +52,8 @@
 - Escrever numa conversa rodando no terminal: pelos Channels do Claude Code. O serviço é um servidor MCP de canal de mão dupla, e o Claude é aberto com `--channels` (um apelido no shell cuida disso).
 
 **Consequências.** Uma conversa de terminal aberta sem o canal só pode ser lida até parar. Os Channels são experimentais e só existem no Claude; outra IA no terminal fica só leitura até ter algo equivalente.
+
+**Estado.** Escrever em conversa de terminal está parado. Um canal que não é plugin aprovado só sobe com `--dangerously-load-development-channels`, que pede confirmação a cada abertura e desliga uma proteção da sessão. A alternativa é o puppet abrir a IA num terminal que ele controla (`puppet run claude`). Até decidir, conversa aberta por outro processo fica só leitura.
 
 ## ADR-006: Segurança em camadas
 
@@ -70,7 +74,21 @@
 
 **Decisão.**
 
-- Serviço em Rust: `tokio`, `axum` (HTTP e WebSocket), `agent-client-protocol`, e `rust-embed` com a página dentro do executável. Tailscale pela API local (`whois`, `status`).
+- Serviço em Rust: `tokio`, `axum` (HTTP), `agent-client-protocol`, e `rust-embed` com a página dentro do executável. Tailscale pela API local (`whois`, `status`).
 - PWA em Svelte 5 + Vite, estática, sem biblioteca de componentes.
 
 **Consequências.** Um executável por máquina, sem runtime. A página é compilada antes do serviço e entra nele.
+
+## ADR-008: Rede de celular
+
+**Contexto.** O celular costuma estar no 4G: a rede cai, cada pedido custa dados e as imagens pesam. Consultar a conversa a cada 2 s gasta dados parado e ainda atrasa o que chega.
+
+**Decisão.**
+
+- A conversa é uma espera longa: o pedido leva a posição e a versão (estado, dono e pedidos de permissão) e o serviço só responde quando há novidade ou depois de 25 s.
+- Respostas com gzip; a lista responde 304 quando não mudou (ETag); os arquivos da página, com nome por versão, têm cache longo.
+- Imagens do histórico saem reduzidas pelo serviço (JPEG de 360 ou 1280 px) e com cache longo; as enviadas são comprimidas no aparelho (até 1600 px, WebP).
+- Toda mensagem passa por uma fila guardada no aparelho e leva uma chave; o serviço ignora a mesma chave por 10 minutos, então reenviar nunca duplica.
+- Um service worker guarda a casca da página: com rede, a página vem sempre da rede; o cache só entra sem rede.
+
+**Consequências.** Parado, uma conversa aberta faz um pedido a cada 25 s, e o que muda chega na hora. O service worker não segura versão velha, que foi o problema do edit.r. Imagens na fila pesam no armazenamento do navegador; passando do limite, a mensagem fica sem elas.
