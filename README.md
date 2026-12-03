@@ -8,6 +8,11 @@
 
 ## O que faz
 
+<p align="center">
+  <img src="docs/images/lista.webp" width="280" alt="Lista de puppets: os ativos no topo, trabalhando ou abertos, e os recentes com projeto, título e há quanto tempo">
+  <img src="docs/images/conversa.webp" width="280" alt="Conversa de um puppet: mensagem em bolha, respostas em Markdown e as ferramentas agrupadas em passos">
+</p>
+
 - Lista as conversas do Claude Code da máquina. Cada uma vira um puppet, com apelido e cara próprios.
 - Abre a conversa e acompanha ao vivo: suas mensagens, as respostas em Markdown e as ferramentas usadas.
 - Escreve nas conversas paradas, cria conversas novas numa pasta da máquina, responde aos pedidos de permissão e para o turno.
