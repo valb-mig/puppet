@@ -5,8 +5,8 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use serde::Serialize;
 
-use super::App;
-use crate::core::puppet::{Puppet, State as Activity};
+use super::{App, activity};
+use crate::core::puppet::Puppet;
 
 #[derive(Serialize)]
 pub struct View {
@@ -21,11 +21,7 @@ pub struct View {
 impl View {
     fn new(puppet: Puppet, ours: bool) -> Self {
         let updated = puppet.updated.duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64);
-        let state = match puppet.state {
-            Activity::Stopped => "stopped",
-            Activity::Idle => "idle",
-            Activity::Busy => "busy",
-        };
+        let state = activity::label(puppet.state);
         Self { id: puppet.id, title: puppet.title, cwd: puppet.cwd, updated, state, ours }
     }
 }

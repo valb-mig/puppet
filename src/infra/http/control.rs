@@ -61,23 +61,28 @@ pub async fn create(State(app): State<App>, Json(start): Json<Start>) -> Result<
         .ok_or(StatusCode::UNPROCESSABLE_ENTITY)
 }
 
-pub async fn prompt(State(app): State<App>, Path(id): Path<String>, Json(message): Json<Message>) -> StatusCode {
-    let sent = tokio::task::spawn_blocking(move || control::prompt(&*app.source, &*app.agent, &id, message.text)).await;
-    match sent {
-        Ok(Ok(())) => StatusCode::ACCEPTED,
+fn status(result: Result<Result<(), Refusal>, tokio::task::JoinError>, done: StatusCode) -> StatusCode {
+    match result {
+        Ok(Ok(())) => done,
         Ok(Err(Refusal::Unknown)) => StatusCode::NOT_FOUND,
         Ok(Err(Refusal::Elsewhere)) => StatusCode::CONFLICT,
         Ok(Err(Refusal::Down)) | Err(_) => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
 
+pub async fn prompt(State(app): State<App>, Path(id): Path<String>, Json(message): Json<Message>) -> StatusCode {
+    let sent = tokio::task::spawn_blocking(move || control::prompt(&*app.source, &*app.agent, &id, message.text)).await;
+    status(sent, StatusCode::ACCEPTED)
+}
+
+pub async fn delete(State(app): State<App>, Path(id): Path<String>) -> StatusCode {
+    let deleted = tokio::task::spawn_blocking(move || control::delete(&*app.source, &*app.agent, &id)).await;
+    status(deleted, StatusCode::NO_CONTENT)
+}
+
 pub async fn stop(State(app): State<App>, Path(id): Path<String>) -> StatusCode {
     app.agent.stop(&id);
     StatusCode::NO_CONTENT
-}
-
-pub async fn asks(State(app): State<App>, Path(id): Path<String>) -> Json<Vec<View>> {
-    Json(app.agent.asks(&id).into_iter().map(View::from).collect())
 }
 
 pub async fn answer(

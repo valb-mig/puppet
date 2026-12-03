@@ -33,6 +33,10 @@ impl Source {
             .filter(|path| path.extension().is_some_and(|ext| ext == "jsonl"))
             .collect()
     }
+
+    fn file(&self, id: &str) -> Option<PathBuf> {
+        self.files().into_iter().find(|path| path.file_stem().is_some_and(|stem| stem == id))
+    }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -64,10 +68,25 @@ impl Port for Source {
     }
 
     fn page(&self, id: &str, from: Option<usize>) -> Option<Page> {
-        let path = self.files().into_iter().find(|path| path.file_stem().is_some_and(|stem| stem == id))?;
+        let path = self.file(id)?;
         let mut chats = lock(&self.chats);
         let tail = chats.entry(path.clone()).or_default();
         tail.advance(&path);
         Some(tail.state.page(from))
+    }
+
+    fn state(&self, id: &str) -> State {
+        live::states(&self.config.join("sessions")).remove(id).unwrap_or(State::Stopped)
+    }
+
+    fn delete(&self, id: &str) -> bool {
+        let Some(path) = self.file(id) else { return false };
+        if fs::remove_file(&path).is_err() {
+            return false;
+        }
+        let _ = fs::remove_dir_all(path.with_extension(""));
+        lock(&self.scans).remove(&path);
+        lock(&self.chats).remove(&path);
+        true
     }
 }
