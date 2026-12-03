@@ -3,6 +3,7 @@
   import { puppets, type Puppet } from './api'
   import Chat from './chat/Chat.svelte'
   import List from './list/List.svelte'
+  import New from './new/New.svelte'
   import { poll } from './poll'
 
   let list = $state<Puppet[]>()
@@ -36,7 +37,9 @@
   })
 </script>
 
-{#if route}
+{#if route === 'new'}
+  <New {list} />
+{:else if route}
   {#key route}
     <Chat id={route} puppet={open} />
   {/key}

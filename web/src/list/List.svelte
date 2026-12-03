@@ -8,6 +8,7 @@
 <header>
   <h1>puppet</h1>
   {#if list}<span>{list.length}</span>{/if}
+  <a href="#/new" aria-label="Novo puppet">+</a>
 </header>
 
 {#if failed}
@@ -34,6 +35,19 @@
   h1 {
     margin: 0;
     font-size: 1.25em;
+  }
+
+  a {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 1.3em;
+    text-decoration: none;
   }
 
   span,

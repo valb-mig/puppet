@@ -34,8 +34,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return response.headers.get('content-type')?.includes('json') ? response.json() : (undefined as T)
 }
 
-const post = (path: string, body?: unknown) =>
-  call<void>(path, {
+const post = <T = void>(path: string, body?: unknown) =>
+  call<T>(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -44,6 +44,8 @@ const post = (path: string, body?: unknown) =>
 const base = (id: string) => `/api/puppets/${encodeURIComponent(id)}`
 
 export const puppets = () => call<Puppet[]>('/api/puppets')
+
+export const create = (cwd: string, text: string) => post<{ id: string }>('/api/puppets', { cwd, text })
 
 export const page = (id: string, from?: number) => call<Page>(`${base(id)}${from === undefined ? '' : `?from=${from}`}`)
 

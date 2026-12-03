@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
-  import { asks as pending, page, stop, type Ask, type Entry, type Puppet } from '../api'
+  import { asks as pending, Failure, page, stop, type Ask, type Entry, type Puppet } from '../api'
   import { poll } from '../poll'
   import Face from '../puppet/Face.svelte'
   import { nameOf } from '../puppet/name'
@@ -16,6 +16,7 @@
   let asks = $state<Ask[]>([])
   let next = $state<number>()
   let failed = $state(false)
+  let starting = $state(false)
 
   const items = $derived(group(entries))
   const locked = $derived(!!puppet && puppet.state !== 'stopped' && !puppet.ours)
@@ -31,12 +32,14 @@
       next = got.start + got.entries.length
       asks = open
       failed = false
+      starting = false
       if (follow && (got.entries.length || open.length)) {
         await tick()
         scrollTo(0, document.body.scrollHeight)
       }
-    } catch {
-      failed = true
+    } catch (failure) {
+      starting = failure instanceof Failure && failure.status === 404 && next === undefined
+      failed = !starting
     }
   }
 
@@ -55,6 +58,8 @@
 
 {#if failed}
   <p class="empty">Não deu para ler a conversa.</p>
+{:else if starting}
+  <p class="empty">Começando a conversa…</p>
 {/if}
 
 <main>
@@ -123,6 +128,7 @@
 
   main {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 6px;
     padding: 12px 16px 16px;

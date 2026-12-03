@@ -12,3 +12,9 @@
 body {
   margin: 0;
 }
+
+#app {
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+}
