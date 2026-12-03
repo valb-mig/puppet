@@ -25,18 +25,24 @@
 
 Requisitos:
 
-- Linux com systemd.
-- Rust (`cargo`), `pnpm` e Node.js 22 ou mais novo.
+- Linux x86_64 com systemd.
+- Node.js 22 ou mais novo: o adaptador ACP do Claude roda nele.
 - Claude Code instalado e logado: o puppet usa o mesmo login e o mesmo histórico de `~/.claude`.
 - Tailscale com MagicDNS e HTTPS ligados, para abrir do celular.
+
+```sh
+curl -fsSL https://github.com/valb-mig/puppet/releases/latest/download/install.sh | bash
+```
+
+O instalador baixa a última release, põe o executável em `~/.local/bin/puppet`, sobe o serviço `puppet.service` do systemd do usuário e publica o painel na sua tailnet. No fim ele mostra o link (`https://<máquina>.<tailnet>.ts.net:7330`): abra no celular e use "Adicionar à tela inicial" para ter o app. Rodar de novo atualiza.
+
+Pelo código, com Rust (`cargo`) e `pnpm`, o mesmo instalador compila em vez de baixar:
 
 ```sh
 git clone https://github.com/valb-mig/puppet.git
 cd puppet
 ./deploy/install.sh
 ```
-
-O instalador compila, põe o executável em `~/.local/bin/puppet`, sobe o serviço `puppet.service` do systemd do usuário e publica o painel na sua tailnet. No fim ele mostra o link (`https://<máquina>.<tailnet>.ts.net:7330`): abra no celular e use "Adicionar à tela inicial" para ter o app.
 
 O serviço escuta só em `127.0.0.1`. `PUPPET_PORT` troca a porta e `PUPPET_CLAUDE` troca o comando do adaptador ACP do Claude (o padrão é `npx -y @agentclientprotocol/claude-agent-acp`).
 
