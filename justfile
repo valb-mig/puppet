@@ -8,7 +8,7 @@ _web:
     pnpm -C web dev
 
 build:
-    pnpm -C web install
+    pnpm -C web install --frozen-lockfile
     pnpm -C web build
     cargo build --release
 
