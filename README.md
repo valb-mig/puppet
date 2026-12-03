@@ -36,6 +36,8 @@ curl -fsSL https://github.com/valb-mig/puppet/releases/latest/download/install.s
 
 O instalador baixa a última release, põe o executável em `~/.local/bin/puppet`, sobe o serviço `puppet.service` do systemd do usuário e publica o painel na sua tailnet. No fim ele mostra o link (`https://<máquina>.<tailnet>.ts.net:7330`): abra no celular e use "Adicionar à tela inicial" para ter o app. Rodar de novo atualiza.
 
+Para ver o link de novo, com o QR code para apontar a câmera do celular, rode `puppet` no terminal. `puppet serve` é o que o serviço roda.
+
 Pelo código, com Rust (`cargo`) e `pnpm`, o mesmo instalador compila em vez de baixar:
 
 ```sh
