@@ -4,15 +4,19 @@ export type Tool = Extract<Entry, { kind: 'tool' }>
 
 export type Said = Exclude<Entry, Tool>
 
-export type Item = { at: number; entry: Said } | { at: number; tools: Tool[] }
+export type Item = { at: number; entry: Said; lead: boolean } | { at: number; tools: Tool[] }
 
 export function group(entries: Entry[]): Item[] {
   const items: Item[] = []
   entries.forEach((entry, at) => {
     const last = items.at(-1)
-    if (entry.kind !== 'tool') items.push({ at, entry })
-    else if (last && 'tools' in last) last.tools.push(entry)
-    else items.push({ at, tools: [entry] })
+    if (entry.kind === 'tool') {
+      if (last && 'tools' in last) last.tools.push(entry)
+      else items.push({ at, tools: [entry] })
+      return
+    }
+    const lead = !(last && 'entry' in last && last.entry.kind === 'reply')
+    items.push({ at, entry, lead })
   })
   return items
 }

@@ -1,102 +1,137 @@
 <script lang="ts">
+  import Face from '../puppet/Face.svelte'
   import type { Said } from './group'
   import { render } from './markdown'
 
-  let { entry }: { entry: Said } = $props()
+  let { entry, seed, lead, fresh }: { entry: Said; seed: string; lead: boolean; fresh: boolean } = $props()
 </script>
 
 {#if entry.kind === 'prompt'}
-  <p>{entry.text}</p>
+  <p class="prompt glass" class:enter={fresh}>{entry.text}</p>
 {:else}
-  <div>{@html render(entry.text)}</div>
+  <div class="reply" class:enter={fresh}>
+    <span class="gutter">{#if lead}<Face {seed} size={20} />{/if}</span>
+    <div class="md">{@html render(entry.text)}</div>
+  </div>
 {/if}
 
 <style>
-  p {
+  .prompt {
     align-self: flex-end;
-    max-width: 85%;
-    margin: 12px 0 0;
-    padding: 8px 12px;
-    border-radius: 16px 16px 4px 16px;
-    background: var(--line);
+    max-width: 82%;
+    margin: 14px 0 6px;
+    padding: 10px 14px;
+    border-radius: 18px 18px 6px 18px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 
-  div {
-    line-height: 1.5;
+  .reply {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    align-items: start;
+  }
+
+  .gutter {
+    padding-top: 3px;
+  }
+
+  .md {
+    min-width: 0;
+    color: #d6d6d9;
+    line-height: 1.6;
     overflow-wrap: anywhere;
   }
 
-  div :global(:first-child) {
+  .md :global(:first-child) {
     margin-top: 0;
   }
 
-  div :global(:last-child) {
+  .md :global(:last-child) {
     margin-bottom: 0;
   }
 
-  div :global(p),
-  div :global(ul),
-  div :global(ol),
-  div :global(pre),
-  div :global(table),
-  div :global(blockquote) {
-    margin: 0 0 0.6em;
+  .md :global(p),
+  .md :global(ul),
+  .md :global(ol),
+  .md :global(pre),
+  .md :global(table),
+  .md :global(blockquote) {
+    margin: 0 0 0.7em;
   }
 
-  div :global(ul),
-  div :global(ol) {
-    padding-left: 1.25em;
+  .md :global(ul),
+  .md :global(ol) {
+    padding-left: 1.2em;
   }
 
-  div :global(h1),
-  div :global(h2),
-  div :global(h3) {
-    margin: 0.8em 0 0.4em;
-    font-size: 1.05em;
+  .md :global(li + li) {
+    margin-top: 0.2em;
   }
 
-  div :global(code) {
-    padding: 0.1em 0.3em;
-    border-radius: 4px;
-    background: var(--line);
-    font: 0.88em ui-monospace, monospace;
+  .md :global(strong) {
+    color: var(--fg);
+    font-weight: 600;
   }
 
-  div :global(pre) {
-    padding: 10px;
-    border-radius: 8px;
-    background: var(--line);
+  .md :global(h1),
+  .md :global(h2),
+  .md :global(h3) {
+    margin: 1em 0 0.4em;
+    color: var(--fg);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .md :global(code) {
+    padding: 0.1em 0.35em;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    font: 0.86em ui-monospace, 'SF Mono', monospace;
+  }
+
+  .md :global(pre) {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.35);
     overflow-x: auto;
   }
 
-  div :global(pre code) {
+  .md :global(pre code) {
     padding: 0;
+    border: 0;
     background: none;
   }
 
-  div :global(table) {
+  .md :global(table) {
     display: block;
     border-collapse: collapse;
     overflow-x: auto;
     font-size: 0.9em;
   }
 
-  div :global(th),
-  div :global(td) {
-    padding: 4px 8px;
+  .md :global(th),
+  .md :global(td) {
+    padding: 6px 10px;
     border: 1px solid var(--line);
     text-align: left;
   }
 
-  div :global(blockquote) {
-    padding-left: 10px;
-    border-left: 3px solid var(--line);
-    color: var(--dim);
+  .md :global(blockquote) {
+    padding-left: 12px;
+    border-left: 2px solid var(--line-2);
+    color: var(--fg-2);
   }
 
-  div :global(a) {
-    color: light-dark(#2563eb, #60a5fa);
+  .md :global(a) {
+    color: #b49bff;
+    text-underline-offset: 2px;
+  }
+
+  .md :global(hr) {
+    border: 0;
+    border-top: 1px solid var(--line);
   }
 </style>

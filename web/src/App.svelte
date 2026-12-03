@@ -1,17 +1,17 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { puppets, type Puppet } from './api'
   import Chat from './chat/Chat.svelte'
   import List from './list/List.svelte'
   import New from './new/New.svelte'
   import { poll } from './poll'
+  import { route } from './route.svelte'
 
   let list = $state<Puppet[]>()
   let failed = $state(false)
   let now = $state(Date.now())
-  let route = $state(location.hash.slice(2))
 
-  const open = $derived(list?.find((puppet) => puppet.id === route))
+  const open = $derived(list?.find((puppet) => puppet.id === route.path))
+  const needed = $derived(route.path === '' || route.path === 'new' || list === undefined)
 
   async function load() {
     try {
@@ -23,26 +23,21 @@
     now = Date.now()
   }
 
-  onMount(() => {
-    const sync = () => {
-      route = location.hash.slice(2)
-      scrollTo(0, 0)
-    }
-    addEventListener('hashchange', sync)
-    const stop = poll(load, 5000)
-    return () => {
-      stop()
-      removeEventListener('hashchange', sync)
-    }
+  function drop(id: string) {
+    list = list?.filter((puppet) => puppet.id !== id)
+  }
+
+  $effect(() => {
+    if (needed) return poll(load, 5000)
   })
 </script>
 
-{#if route === 'new'}
+{#if route.path === 'new'}
   <New {list} />
-{:else if route}
-  {#key route}
-    <Chat id={route} puppet={open} />
+{:else if route.path}
+  {#key route.path}
+    <Chat id={route.path} puppet={open} />
   {/key}
 {:else}
-  <List {list} {failed} {now} />
+  <List {list} {failed} {now} ondelete={drop} />
 {/if}

@@ -1,20 +1,151 @@
 :root {
-  color-scheme: light dark;
-  --bg: light-dark(#fafafa, #111);
-  --fg: light-dark(#111, #eee);
-  --dim: light-dark(#666, #999);
-  --line: light-dark(#e5e5e5, #222);
-  font-family: system-ui, sans-serif;
+  color-scheme: dark;
+  --bg: #0b0b0c;
+  --fg: #ededee;
+  --fg-2: #a3a3a8;
+  --fg-3: #69696e;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.13);
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-2: rgba(255, 255, 255, 0.07);
+  --accent: #8b5cf6;
+  --ok: #2fc677;
+  --busy: #f5a524;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 32px rgba(0, 0, 0, 0.45);
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: manipulation;
+  overscroll-behavior-x: none;
   background: var(--bg);
   color: var(--fg);
 }
 
 body {
   margin: 0;
+  font-size: 15px;
+  overscroll-behavior-x: none;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(139, 92, 246, 0.08), transparent 60%),
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--bg);
+  background-attachment: fixed;
 }
 
 #app {
   display: flex;
+  width: 100%;
+  max-width: 760px;
   min-height: 100dvh;
+  margin: 0 auto;
   flex-direction: column;
+}
+
+@media (min-width: 800px) {
+  #app {
+    border-inline: 1px solid var(--line);
+    background: rgba(11, 11, 12, 0.55);
+  }
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+header,
+footer,
+button,
+ul a,
+h2 {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  font-size: 16px;
+}
+
+button {
+  cursor: pointer;
+  transition:
+    transform 0.15s var(--ease),
+    background 0.2s var(--ease),
+    opacity 0.2s var(--ease);
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.6);
+  outline-offset: 2px;
+}
+
+.glass {
+  border: 1px solid var(--line-2);
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.bar {
+  position: sticky;
+  z-index: 2;
+  background: rgba(11, 11, 12, 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.shimmer {
+  background: linear-gradient(90deg, var(--fg-3) 20%, var(--fg) 50%, var(--fg-3) 80%) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.8s linear infinite;
+}
+
+.enter {
+  animation: enter 0.32s var(--ease) both;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+    transition: none !important;
+  }
 }

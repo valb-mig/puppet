@@ -1,11 +1,13 @@
 <script lang="ts">
   import { lookOf } from './look'
+  import { hash } from './seed'
 
-  let { seed, size = 40 }: { seed: string; size?: number } = $props()
+  let { seed, size = 40, live = false }: { seed: string; size?: number; live?: boolean } = $props()
 
   const look = $derived(lookOf(seed))
   const half = $derived(look.gap / 2)
   const tilt = $derived(look.tilt ? `rotate(${look.tilt.toFixed(1)} 16 16)` : undefined)
+  const delay = $derived(`-${(hash(`${seed}:fase`) % 4000) / 1000}s`)
 </script>
 
 {#snippet eye(x: number, side: -1 | 1)}
@@ -32,7 +34,15 @@
   {/if}
 {/snippet}
 
-<svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+<svg
+  viewBox="0 0 32 32"
+  width={size}
+  height={size}
+  aria-hidden="true"
+  class:live
+  style:--glow={look.color}
+  style:--delay={delay}
+>
   <g transform={tilt} fill={look.color} stroke={look.color} stroke-linejoin="round">
     {#if look.shape === 'square'}
       <rect x="4" y="4" width="24" height="24" rx="8" stroke="none" />
@@ -49,7 +59,7 @@
     {:else}
       <path d="M5 27V15a11 11 0 0 1 22 0v12z" stroke-width="3" />
     {/if}
-    <g fill="#fff" stroke="none">
+    <g class="eyes" fill="#fff" stroke="none">
       {@render eye(16 - half, -1)}
       {@render eye(16 + half, 1)}
     </g>
@@ -60,5 +70,26 @@
   svg {
     flex-shrink: 0;
     overflow: visible;
+  }
+
+  .live {
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--glow) 55%, transparent));
+  }
+
+  .live .eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blink 4s var(--delay) infinite;
+  }
+
+  @keyframes blink {
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.1);
+    }
   }
 </style>

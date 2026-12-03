@@ -1,5 +1,7 @@
 <script lang="ts">
   import { create, Failure, type Puppet } from '../api'
+  import { back, go } from '../route.svelte'
+  import Icon from '../ui/Icon.svelte'
 
   let { list }: { list?: Puppet[] } = $props()
 
@@ -9,7 +11,6 @@
   let text = $state('')
   let sending = $state(false)
   let error = $state('')
-
   let filled = false
 
   $effect(() => {
@@ -25,7 +26,7 @@
     error = ''
     try {
       const { id } = await create(cwd.trim(), text.trim())
-      location.hash = `#/${id}`
+      go(id, true)
     } catch (failure) {
       error = failure instanceof Failure && failure.status === 422 ? 'Pasta não encontrada nesta máquina.' : 'Não deu para criar.'
       sending = false
@@ -33,68 +34,90 @@
   }
 </script>
 
-<header>
-  <a href="#/" aria-label="Voltar">‹</a>
+<header class="bar">
+  <button class="back" onclick={back} aria-label="Voltar"><Icon name="back" size={20} /></button>
   <strong>Novo puppet</strong>
 </header>
 
-<form onsubmit={start}>
+<form class="glass enter" onsubmit={start}>
   <label>
-    Pasta
+    <span>Pasta</span>
     <input bind:value={cwd} list="folders" autocapitalize="off" autocomplete="off" spellcheck="false" />
     <datalist id="folders">
       {#each folders as folder (folder)}<option value={folder}></option>{/each}
     </datalist>
   </label>
   <label>
-    O que fazer
-    <textarea bind:value={text} rows="5"></textarea>
+    <span>O que fazer</span>
+    <textarea bind:value={text} rows="5" placeholder="Descreva a tarefa…"></textarea>
   </label>
   {#if error}<p>{error}</p>{/if}
-  <button disabled={sending || !cwd.trim() || !text.trim()}>{sending ? 'Criando…' : 'Criar'}</button>
+  <button disabled={sending || !cwd.trim() || !text.trim()}>
+    {#if sending}<span class="shimmer">Criando…</span>{:else}Criar puppet{/if}
+  </button>
 </form>
 
 <style>
   header {
+    top: 0;
     display: flex;
     gap: 10px;
     align-items: center;
-    padding: 14px 16px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px 8px;
     border-bottom: 1px solid var(--line);
   }
 
-  a {
-    padding: 0 8px 0 0;
-    color: inherit;
-    font-size: 1.75em;
-    line-height: 1;
-    text-decoration: none;
+  .back {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--fg-2);
+  }
+
+  strong {
+    font-weight: 550;
   }
 
   form {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 16px;
+    margin: 16px;
+    padding: 18px;
+    border-radius: 22px;
   }
 
   label {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    color: var(--dim);
-    font-size: 0.9em;
+  }
+
+  label span {
+    color: var(--fg-3);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   input,
   textarea {
-    padding: 10px 12px;
+    padding: 11px 13px;
     border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
+    border-radius: 12px;
+    outline: 0;
+    background: rgba(0, 0, 0, 0.25);
     font-size: 1rem;
+    transition: border-color 0.2s var(--ease);
+  }
+
+  input:focus,
+  textarea:focus {
+    border-color: var(--line-2);
   }
 
   textarea {
@@ -103,20 +126,19 @@
 
   p {
     margin: 0;
-    color: var(--dim);
+    color: var(--fg-2);
   }
 
   button {
     padding: 12px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--fg);
-    color: var(--bg);
-    font: inherit;
-    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 14px;
+    background: radial-gradient(120% 140% at 30% 0%, #4a4a50, #1c1c1f 70%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    font-weight: 550;
   }
 
   button:disabled {
-    opacity: 0.35;
+    opacity: 0.4;
   }
 </style>

@@ -10,11 +10,12 @@
 </script>
 
 {#each asks as ask (ask.key)}
-  <section>
-    <p>Posso usar <b>{ask.title || 'uma ferramenta'}</b>?</p>
+  <section class="glass enter">
+    <p class="label">Pedido de permissão</p>
+    <p class="title">{ask.title || 'Usar uma ferramenta'}</p>
     <div>
-      {#each ask.choices as choice (choice.id)}
-        <button class:allow={choice.allow} onclick={() => choose(ask, choice.id)}>{choice.name}</button>
+      {#each ask.choices as choice, i (choice.id)}
+        <button class:main={choice.allow && i === 0} onclick={() => choose(ask, choice.id)}>{choice.name}</button>
       {/each}
     </div>
   </section>
@@ -22,15 +23,22 @@
 
 <style>
   section {
-    margin-bottom: 8px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--bg);
+    margin-bottom: 10px;
+    padding: 14px;
+    border-radius: 18px;
   }
 
-  p {
-    margin: 0 0 10px;
+  .label {
+    margin: 0;
+    color: var(--fg-3);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .title {
+    margin: 4px 0 12px;
+    color: var(--fg);
     overflow-wrap: anywhere;
   }
 
@@ -41,17 +49,15 @@
   }
 
   button {
-    padding: 8px 12px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: none;
-    color: inherit;
-    font: inherit;
+    padding: 8px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 0.9rem;
   }
 
-  .allow:first-child {
-    border-color: var(--fg);
-    background: var(--fg);
-    color: var(--bg);
+  .main {
+    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.14);
   }
 </style>

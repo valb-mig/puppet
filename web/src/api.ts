@@ -11,15 +11,18 @@ export type Entry =
   | { kind: 'prompt' | 'reply'; text: string }
   | { kind: 'tool'; name: string; detail: string }
 
-export type Page = {
-  start: number
-  entries: Entry[]
-}
-
 export type Ask = {
   key: string
   title: string
   choices: { id: string; name: string; allow: boolean }[]
+}
+
+export type Page = {
+  start: number
+  entries: Entry[]
+  state: Puppet['state']
+  ours: boolean
+  asks: Ask[]
 }
 
 export class Failure extends Error {
@@ -53,7 +56,7 @@ export const prompt = (id: string, text: string) => post(`${base(id)}/prompt`, {
 
 export const stop = (id: string) => post(`${base(id)}/stop`)
 
-export const asks = (id: string) => call<Ask[]>(`${base(id)}/asks`)
+export const remove = (id: string) => call<void>(base(id), { method: 'DELETE' })
 
 export const answer = (id: string, key: string, choice: string) =>
   post(`${base(id)}/asks/${encodeURIComponent(key)}`, { choice })
