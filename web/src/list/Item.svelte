@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { Puppet } from '../api'
+  import Face from '../puppet/Face.svelte'
+  import { nameOf } from '../puppet/name'
   import { ago } from '../time'
-  import Face from './Face.svelte'
-  import { nameOf } from './name'
 
   let { puppet, now }: { puppet: Puppet; now: number } = $props()
 
@@ -10,24 +10,35 @@
 </script>
 
 <li>
-  <Face seed={puppet.id} />
-  <div class="text">
-    <div class="top">
-      <strong>{nameOf(puppet.id)}</strong>
-      <span class="project">{project}</span>
-      <time>{ago(puppet.updated, now)}</time>
+  <a href="#/{puppet.id}">
+    <Face seed={puppet.id} />
+    <div class="text">
+      <div class="top">
+        <strong>{nameOf(puppet.id)}</strong>
+        <span class="project">{project}</span>
+        <time>{ago(puppet.updated, now)}</time>
+      </div>
+      <p>{puppet.title || 'Sem título'}</p>
     </div>
-    <p>{puppet.title || 'Sem título'}</p>
-  </div>
+  </a>
 </li>
 
 <style>
   li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  a {
     display: flex;
     gap: 12px;
     align-items: center;
     padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:active {
+    background: var(--line);
   }
 
   .text {
