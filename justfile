@@ -12,6 +12,9 @@ build:
     pnpm -C web build
     cargo build --release
 
+install:
+    ./deploy/install.sh
+
 check:
     pnpm -C web check
     cargo check
